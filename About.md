@@ -1,0 +1,32 @@
+# Tentang NextSID
+
+NextSID adalah aplikasi layanan dan administrasi pemerintahan desa berbasis web yang sedang dikembangkan sebagai perangkat lunak sumber terbuka. Tujuannya adalah membantu desa mengelola data, pelayanan warga, administrasi, dan informasi publik dengan alur yang akrab bagi pengguna OpenSID Umum, tetapi dengan fondasi multi-tenant, antarmuka modern, dan ruang pengembangan yang lebih terbuka.
+
+NextSID bukan proyek yang sudah menyelesaikan seluruh fitur OpenSID. Aplikasi masih dibangun bertahap. Menu atau workflow yang belum selesai harus tetap diberi status **Segera**, dan kesamaan nama atau tampilan tidak boleh dianggap sebagai bukti bahwa alurnya telah setara.
+
+## Arah proyek
+
+- **Core gratis dan terbuka.** Fitur inti NextSID direncanakan tetap dapat digunakan tanpa biaya berlangganan, aktivasi berbayar, atau penguncian fungsi penting.
+- **Kompatibilitas workflow.** Struktur menu, istilah, hierarki data, validasi, dan langkah kerja OpenSID Umum menjadi acuan kompatibilitas. NextSID menggunakan rancangan dan implementasinya sendiri; integrasi atau migrasi data harus menghormati lisensi dan atribusi sumber masing-masing.
+- **Satu instalasi, banyak tenant.** Setiap desa memiliki konfigurasi, domain, database, sesi, aset, identitas, dan pengaturan sendiri. Pemisahan database wajib diuji agar informasi tidak lintas desa.
+- **Dapat digunakan secara mandiri.** Paket rilis yang lengkap menyediakan wizard web untuk menyiapkan tenant pertama dan dashboard untuk mendaftarkan tenant berikutnya tanpa menjalankan perintah server oleh operator desa.
+- **Ekosistem pengembang.** Tema, modul, dan widget yang tidak termasuk core dapat dikembangkan secara independen. Pengembang boleh menawarkan ekstensi berbayar sesuai lisensi dan ketentuan keamanan NextSID; hal itu tidak mengubah komitmen gratis untuk core.
+- **Mudah dirawat.** Menu yang belum berfungsi tidak disamarkan sebagai fitur siap pakai. Perubahan perlu diuji, dicatat pada checkpoint, dan didokumentasikan untuk pengembang manusia maupun alat bantu AI.
+
+## Teknologi dan arsitektur
+
+NextSID menggunakan Laravel, PHP, Blade, MySQL/MariaDB, Vite, dan Tabler. Tema publik bawaan bernama `nextsid-ui`. Sumber tema bawaan berada dalam paket `themes/nextsid-ui`, sedangkan konfigurasi tenant baru disimpan di `tenants/{slug}/village.json`. Konfigurasi tenant lama pada folder root tetap dibaca demi kompatibilitas.
+
+Setiap tenant menggunakan database tersendiri. Aset publik dan privat disimpan pada storage tenant; paket dan data lokal tidak boleh dimasukkan ke repository publik. Tema pihak ketiga dibatasi pada kontrak aset yang aman—file ZIP tidak boleh mengeksekusi PHP, Blade, atau JavaScript yang tidak dipercaya.
+
+## Kondisi pengembangan
+
+Fitur yang telah diuji dan fitur yang masih belum tersedia dijelaskan pada [README.md](./README.md). README bukan sertifikasi bahwa semua workflow OpenSID telah selesai. Parity perlu dinilai per modul melalui perbandingan layar, alur, validasi, hak akses, impor/ekspor, isolasi tenant, dan pengujian.
+
+## Dokumen proyek
+
+- [README.md](./README.md) — gambaran workflow, struktur tenant, fitur yang ada, dan status yang belum selesai.
+- [HowToInstall.md](./HowToInstall.md) — persiapan Laragon dan hosting cPanel.
+- [NextSID-Manifesto.md](./NextSID-Manifesto.md) — motivasi dan komitmen pengembangan.
+
+Sebelum rilis publik, proyek perlu menetapkan lisensi, meninjau atribusi dependensi/aset, menyiapkan paket rilis yang dapat dipasang, dan mengaudit bahwa tidak ada rahasia atau data desa yang ikut terdistribusi.
