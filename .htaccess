@@ -1,0 +1,15 @@
+Options -Indexes
+
+<FilesMatch "^(?:\.env(?:\..*)?|\.gitignore|auth\.json|composer\.(?:json|lock)|artisan|phpunit\.xml)$">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+DirectorySlash Off
+RewriteRule ^public/ - [L]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ public/index.php [L]
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
+RewriteRule ^(.+)$ public/$1 [L]
+RewriteRule ^ public/index.php [L]

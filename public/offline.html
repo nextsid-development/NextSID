@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#206bc4">
+    <title>Offline · NextSID</title>
+    <style>
+        :root { color: #182433; background: #edf3f9; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+        body { display: grid; min-height: 100vh; margin: 0; place-items: center; background: radial-gradient(circle at top, #e3effe 0, #edf3f9 55%, #f7f9fc 100%); }
+        main { box-sizing: border-box; width: min(28rem, calc(100% - 2rem)); padding: 2.25rem 1.5rem; border: 1px solid rgb(32 107 196 / 12%); border-radius: 1.25rem; background: rgb(255 255 255 / 94%); box-shadow: 0 1.25rem 3rem rgb(24 36 51 / 12%); text-align: center; }
+        .mark { display: grid; width: 3.25rem; height: 3.25rem; margin: 0 auto 1rem; border-radius: 1rem; color: #fff; background: linear-gradient(145deg, #206bc4, #4299e1); place-items: center; font-size: 1.25rem; font-weight: 800; }
+        h1 { margin: 0 0 .75rem; font-size: 1.5rem; letter-spacing: -.03em; }
+        p { margin: 0; color: #667382; line-height: 1.6; }
+        a { display: inline-flex; min-height: 2.75rem; margin-top: 1.25rem; align-items: center; justify-content: center; border-radius: .65rem; color: #fff; background: #206bc4; padding: 0 1.25rem; font-weight: 700; text-decoration: none; }
+        @media (prefers-color-scheme: dark) {
+            :root { color: #e6edf3; background: #182433; }
+            body { background: radial-gradient(circle at top, #213a55 0, #182433 65%); }
+            main { border-color: rgb(255 255 255 / 10%); background: rgb(34 48 64 / 96%); }
+            p { color: #b8c4d0; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="mark" aria-hidden="true">N</div>
+        <h1>Anda sedang offline</h1>
+        <p>Halaman ini memerlukan koneksi internet. Data desa tidak disimpan di perangkat ini.</p>
+        <a href="./">Coba lagi</a>
+    </main>
+</body>
+</html>

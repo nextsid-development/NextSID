@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'Info Desa' => 'info-desa',
+    'Kependudukan' => 'kependudukan',
+    'Kesehatan' => 'kesehatan',
+    'Kehadiran' => 'kehadiran',
+    'Layanan Surat' => 'layanan-surat',
+    'Sekretariat' => 'sekretariat',
+    'Buku Administrasi Desa' => 'buku-administrasi-desa',
+    'Keuangan' => 'keuangan',
+    'Analisis' => 'analisis',
+    'Bantuan' => 'bantuan',
+    'Pertanahan' => 'pertanahan',
+    'Lapak' => 'lapak',
+    'Pengaduan' => 'pengaduan',
+    'Pemetaan' => 'pemetaan',
+    'Hubung Warga' => 'hubung-warga',
+    'Pengaturan' => 'pengaturan',
+    'Admin Web' => 'admin-web',
+    'Layanan Mandiri' => 'layanan-mandiri',
+    'Anjungan' => 'anjungan',
+    'Satu Data' => 'satu-data',
+    'Buku Tamu' => 'buku-tamu',
+];

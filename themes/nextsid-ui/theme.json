@@ -1,0 +1,23 @@
+{
+  "contract": "nextsid-ui/v1",
+  "name": "NextSID UI",
+  "slug": "nextsid-ui",
+  "version": "1.0.0",
+  "author": {
+    "name": "Saipul Bakri",
+    "url": "https://www.syah.my.id"
+  },
+  "engine": "core-assets",
+  "entry": {
+    "stylesheet": "theme.css",
+    "views": "views"
+  },
+  "supports": [
+    "responsive",
+    "pwa",
+    "seo",
+    "tenant-branding",
+    "dark-mode",
+    "event-banner"
+  ]
+}

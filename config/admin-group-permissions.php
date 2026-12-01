@@ -1,0 +1,26 @@
+<?php
+
+return [
+    ['key' => 'dashboard', 'label' => 'Beranda'],
+    ['key' => 'info-desa', 'label' => 'Info Desa'],
+    ['key' => 'kependudukan', 'label' => 'Kependudukan'],
+    ['key' => 'kesehatan', 'label' => 'Kesehatan'],
+    ['key' => 'layanan-surat', 'label' => 'Layanan Surat'],
+    ['key' => 'sekretariat', 'label' => 'Sekretariat'],
+    ['key' => 'buku-administrasi-desa', 'label' => 'Buku Administrasi Desa'],
+    ['key' => 'keuangan', 'label' => 'Keuangan'],
+    ['key' => 'analisis', 'label' => 'Analisis'],
+    ['key' => 'bantuan', 'label' => 'Bantuan'],
+    ['key' => 'pertanahan', 'label' => 'Pertanahan'],
+    ['key' => 'pemetaan', 'label' => 'Pemetaan'],
+    ['key' => 'pengaduan', 'label' => 'Pengaduan'],
+    ['key' => 'admin-web', 'label' => 'Admin Web'],
+    ['key' => 'pengaturan', 'label' => 'Pengaturan'],
+    ['key' => 'layanan-mandiri', 'label' => 'Layanan Mandiri'],
+    ['key' => 'kehadiran', 'label' => 'Kehadiran'],
+    ['key' => 'hubung-warga', 'label' => 'Hubung Warga'],
+    ['key' => 'lapak', 'label' => 'Lapak'],
+    ['key' => 'anjungan', 'label' => 'Anjungan'],
+    ['key' => 'satu-data', 'label' => 'Satu Data'],
+    ['key' => 'buku-tamu', 'label' => 'Buku Tamu'],
+];
