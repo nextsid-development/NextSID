@@ -229,7 +229,7 @@
                             @endphp
                             @if ($entry['children'] === [])
                                 @if ($menuItem->link_type === 'none')
-                                    <a class="nav-link" href="{{ $menuHref }}"><span class="nav-link-title">{{ $menuItem->title }}</span></a>
+                                    <span class="nav-link"><span class="nav-link-title">{{ $menuItem->title }}</span></span>
                                 @else
                                     <a class="nav-link" href="{{ $menuHref }}" @if ($menuItem->open_new_tab) target="_blank" rel="noopener noreferrer" @endif><span class="nav-link-title">{{ $menuItem->title }}</span></a>
                                 @endif

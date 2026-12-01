@@ -25,7 +25,7 @@ class ExampleTest extends TestCase
             ->assertSee('data-admin-monochrome', false)
             ->assertSee('href="/data-wilayah"', false)
             ->assertSee('href="/data-statistik/golongan-darah"', false)
-            ->assertSee('href="/petra"', false)
+            ->assertSee('href="/peta"', false)
             ->assertDontSee('nextsid_desa_contoh')
             ->assertSee('NextSID UI')
             ->assertSee('href="/"', false);

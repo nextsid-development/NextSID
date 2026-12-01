@@ -45,6 +45,7 @@ use App\Http\Controllers\Admin\WebVisitorController;
 use App\Http\Controllers\Admin\WebWidgetController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\PublicDevelopmentController;
+use App\Http\Controllers\PublicInformationController;
 use App\Http\Controllers\PublicLapakController;
 use App\Http\Controllers\PublicSearchController;
 use App\Http\Controllers\PublicWebCommentController;
@@ -224,6 +225,26 @@ Route::get('/galeri', [PublicWebGalleryController::class, 'index'])
 Route::get('/galeri/{slug}', [PublicWebGalleryController::class, 'show'])
     ->middleware([EnsureVillagePublicSiteEnabled::class, TrackVillageVisit::class])
     ->where('slug', '[A-Za-z0-9-]+');
+
+$registerPublicInformationRoutes = function (): void {
+    foreach ([
+        '/data-wilayah' => 'data-wilayah',
+        '/data-statistik/golongan-darah' => 'golongan-darah',
+        '/peraturan-desa' => 'peraturan-desa',
+        '/data-dpt' => 'data-dpt',
+        '/pengaduan' => 'pengaduan',
+        '/status-sdgs' => 'status-sdgs',
+        '/status-idm' => 'status-idm',
+        '/peta' => 'peta',
+        '/informasi-publik' => 'informasi-publik',
+        '/inventaris' => 'inventaris',
+    ] as $path => $pageKey) {
+        Route::get($path, [PublicInformationController::class, 'show'])
+            ->defaults('pageKey', $pageKey)
+            ->middleware([EnsureVillagePublicSiteEnabled::class, TrackVillageVisit::class]);
+    }
+};
+$registerPublicInformationRoutes();
 
 Route::get('/', $renderVillagePortal)
     ->middleware([EnsureVillagePublicSiteEnabled::class, TrackVillageVisit::class])
@@ -630,7 +651,8 @@ $registerResidentServiceRoutes();
 
 Route::prefix('{village}')
     ->where(['village' => '[a-z0-9-]+'])
-    ->group(function () use ($registerAdminRoutes, $registerResidentServiceRoutes, $registerAttendanceRoutes): void {
+    ->group(function () use ($registerAdminRoutes, $registerResidentServiceRoutes, $registerAttendanceRoutes, $registerPublicInformationRoutes): void {
+        $registerPublicInformationRoutes();
         Route::get('/media/webp/{image}', PublicWebpImageController::class)
             ->where('image', '[A-Za-z0-9_-]+');
         Route::get('/cari', [PublicSearchController::class, 'index'])
