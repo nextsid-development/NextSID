@@ -17,6 +17,6 @@ return [
     'artikel' => ['label' => 'Artikel', 'subtitle' => 'Berita desa', 'icon' => 'newspaper', 'href' => '/artikel'],
     'data-penduduk' => ['label' => 'Statistik', 'subtitle' => 'Data penduduk', 'icon' => 'chart', 'href' => '/#data-desa'],
     'informasi-publik' => ['label' => 'Informasi Publik', 'subtitle' => 'Berkas & layanan', 'icon' => 'folder', 'href' => '/informasi-publik'],
-    'kehadiran' => ['label' => 'Kehadiran', 'subtitle' => 'Aparatur desa', 'icon' => 'clock', 'href' => '/kehadiran'],
+    'kehadiran' => ['label' => 'Kehadiran', 'subtitle' => 'Aparatur desa', 'icon' => 'clock', 'href' => '/pemerintahan'],
     'inventaris' => ['label' => 'Inventaris', 'subtitle' => 'Aset desa', 'icon' => 'archive', 'href' => '/inventaris'],
 ];

@@ -18,6 +18,26 @@
             <h2 class="card-title" id="public-information-title">{{ $page['title'] }}</h2>
             <p class="mb-0">{{ $page['notice'] }}</p>
 
+            @if ($page['show_village_profile'] ?? false)
+                @php
+                    $profile = [
+                        'Nama desa' => $village['display_name'] ?? $village['name'] ?? null,
+                        'Kecamatan' => $village['district'] ?? null,
+                        'Kabupaten/Kota' => $village['regency'] ?? null,
+                        'Provinsi' => $village['province'] ?? null,
+                        'Alamat kantor' => $village['address'] ?? null,
+                    ];
+                @endphp
+                <dl class="row mt-4 mb-0">
+                    @foreach ($profile as $label => $value)
+                        @if (is_string($value) && trim($value) !== '')
+                            <dt class="col-sm-4">{{ $label }}</dt>
+                            <dd class="col-sm-8">{{ $value }}</dd>
+                        @endif
+                    @endforeach
+                </dl>
+            @endif
+
             @if ($page['show_contact'] ?? false)
                 @if ($phone !== '' || $email !== '')
                     <h3 class="h4 mt-4">Kontak Publik Desa</h3>

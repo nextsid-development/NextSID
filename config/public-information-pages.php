@@ -1,6 +1,23 @@
 <?php
 
 return [
+    'profil-desa' => [
+        'title' => 'Profil Desa',
+        'description' => 'Identitas dan wilayah administrasi desa.',
+        'notice' => 'Ringkasan identitas desa yang tercatat pada portal.',
+        'show_village_profile' => true,
+    ],
+    'lembaga' => [
+        'title' => 'Lembaga Desa',
+        'description' => 'Informasi lembaga dan organisasi desa.',
+        'notice' => 'Informasi lembaga desa belum dipublikasikan melalui portal ini.',
+    ],
+    'kontak' => [
+        'title' => 'Kontak Desa',
+        'description' => 'Informasi kontak publik pemerintah desa.',
+        'notice' => 'Gunakan informasi kontak publik berikut untuk menghubungi pemerintah desa.',
+        'show_contact' => true,
+    ],
     'data-wilayah' => [
         'title' => 'Data Wilayah',
         'description' => 'Informasi wilayah dan ringkasan data yang dapat dipublikasikan.',

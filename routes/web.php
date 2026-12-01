@@ -228,6 +228,9 @@ Route::get('/galeri/{slug}', [PublicWebGalleryController::class, 'show'])
 
 $registerPublicInformationRoutes = function (): void {
     foreach ([
+        '/profil-desa' => 'profil-desa',
+        '/lembaga' => 'lembaga',
+        '/kontak' => 'kontak',
         '/data-wilayah' => 'data-wilayah',
         '/data-statistik/golongan-darah' => 'golongan-darah',
         '/peraturan-desa' => 'peraturan-desa',
@@ -245,6 +248,10 @@ $registerPublicInformationRoutes = function (): void {
     }
 };
 $registerPublicInformationRoutes();
+
+Route::get('/pemerintahan', fn (Request $request) => redirect()->to(
+    rtrim((string) $request->attributes->get('village_home_path'), '/').'/#aparatur-heading'
+))->middleware([EnsureVillagePublicSiteEnabled::class, TrackVillageVisit::class]);
 
 Route::get('/', $renderVillagePortal)
     ->middleware([EnsureVillagePublicSiteEnabled::class, TrackVillageVisit::class])
@@ -653,6 +660,9 @@ Route::prefix('{village}')
     ->where(['village' => '[a-z0-9-]+'])
     ->group(function () use ($registerAdminRoutes, $registerResidentServiceRoutes, $registerAttendanceRoutes, $registerPublicInformationRoutes): void {
         $registerPublicInformationRoutes();
+        Route::get('/pemerintahan', fn (Request $request) => redirect()->to(
+            rtrim((string) $request->attributes->get('village_home_path'), '/').'/#aparatur-heading'
+        ))->middleware([EnsureVillagePublicSiteEnabled::class, TrackVillageVisit::class]);
         Route::get('/media/webp/{image}', PublicWebpImageController::class)
             ->where('image', '[A-Za-z0-9_-]+');
         Route::get('/cari', [PublicSearchController::class, 'index'])

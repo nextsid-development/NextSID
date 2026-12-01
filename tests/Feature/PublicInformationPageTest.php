@@ -27,7 +27,7 @@ class PublicInformationPageTest extends TestCase
             ->values();
 
         foreach ($paths as $path) {
-            $this->get($path)->assertOk();
+            $this->followingRedirects()->get($path)->assertOk();
         }
     }
 
@@ -37,6 +37,25 @@ class PublicInformationPageTest extends TestCase
             ->assertOk()
             ->assertSee('Data golongan darah warga belum dipublikasikan.')
             ->assertSee('Informasi kesehatan pribadi tidak ditampilkan pada halaman publik.');
+    }
+
+    public function test_public_profile_and_contact_pages_render_and_government_link_reaches_officials_section(): void
+    {
+        $this->get('/profil-desa')
+            ->assertOk()
+            ->assertSee('Profil Desa')
+            ->assertSee('Desa Contoh');
+
+        $this->get('/lembaga')
+            ->assertOk()
+            ->assertSee('Informasi lembaga desa belum dipublikasikan');
+
+        $this->get('/kontak')
+            ->assertOk()
+            ->assertSee('Kontak publik desa belum dicantumkan.');
+
+        $this->get('/pemerintahan')
+            ->assertRedirect('/#aparatur-heading');
     }
 
     public function test_heading_only_public_menu_item_is_not_linked_to_the_homepage(): void
