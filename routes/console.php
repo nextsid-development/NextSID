@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\DemoTenantSeeder;
 use App\Support\VillageRegistry;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -102,3 +103,36 @@ Artisan::command('village:admin {village}', function (string $village, VillageRe
         Config::set('database.default', $originalDefault);
     }
 })->purpose('Create a village administrator without a default password');
+
+Artisan::command('demo:seed', function (VillageRegistry $villages, DemoTenantSeeder $seeder): int {
+    $village = $villages->find('demo');
+
+    if (
+        $village === null
+        || $village['name'] !== 'Desa Demo'
+        || ! str_ends_with($village['database'], '_demo')
+    ) {
+        $this->error('Perintah ini hanya untuk tenant bernama Desa Demo dengan slug demo dan database berakhiran _demo.');
+
+        return 1;
+    }
+
+    $originalDefault = config('database.default');
+    $originalDatabase = config('database.connections.mysql.database');
+
+    try {
+        Config::set('database.default', 'mysql');
+        Config::set('database.connections.mysql.database', $village['database']);
+        DB::purge('mysql');
+        $seeder->seed($village);
+    } finally {
+        DB::purge('mysql');
+        Config::set('database.connections.mysql.database', $originalDatabase);
+        Config::set('database.default', $originalDefault);
+    }
+
+    $this->info('Data fiktif Desa Demo berhasil disiapkan.');
+    $this->warn('Akun admin demo bersifat publik dan hanya boleh digunakan pada tenant demo.');
+
+    return 0;
+})->purpose('Seed fictional preview data into the isolated Desa Demo tenant');
