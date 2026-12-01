@@ -7,15 +7,15 @@
 NextSID adalah aplikasi layanan dan administrasi desa berbasis Laravel. Proyek ini dimulai dengan skema data baru; tidak ada database OpenSID lama yang diimpor.
 Versi mengikuti format `YY.MM.PATCH.BUILD`; `26.12.0.0` menandai jalur pengembangan Desember 2026. Versi aplikasi dapat diubah melalui `APP_VERSION`.
 
-Dokumen: [Tentang NextSID](./About.md) · [Cara memasang](./HowToInstall.md) · [Manifesto](./NextSID-Manifesto.md) · [Kontribusi](./CONTRIBUTING.md) · [Lisensi](./LICENSE) · [Pemberitahuan pihak ketiga](./THIRD-PARTY-NOTICES.md) · [Wiki pengembang](https://github.com/nextsid-development/nextsid.github.io)
+Dokumen: [Tentang NextSID](./About.md) · [Cara memasang](./HowToInstall.md) · [Manifesto](./NextSID-Manifesto.md) · [Kontribusi](./CONTRIBUTING.md) · [Lisensi](./LICENSE) · [Pemberitahuan pihak ketiga](./THIRD-PARTY-NOTICES.md) · [Wiki pengembang](https://github.com/nextsid-development/nextsid-development.github.io)
 
 ## Preview dan demo
 
 - **Portal yang sudah berjalan:** [Desa Karangtawang](https://karangtawang.syah.my.id). Situs ini menunjukkan NextSID yang saat ini digunakan; tautan login demo di bawah bukan untuk situs ini.
-- **Demo publik Desa Demo:** tenant dan login demo belum diaktifkan. Domain Cloudflare Tunnel sedang disiapkan dan akan dicantumkan setelah aktif; nantinya, login admin tersedia di `/admin/login` pada domain demo.
-- **Akun bersama demo:** `admin@admin.com` · kata sandi `nextsid1234`. Akun ini hanya untuk tenant demo publik dengan data fiktif, bukan untuk tenant desa lain. Siapa pun dapat masuk dan mengubah isi demo; jangan masukkan data pribadi/rahasia atau gunakan kata sandi tersebut di tempat lain. Isi demo dapat berubah kapan saja.
+- **Demo publik Desa Demo:** [demo-nextsid.syah.my.id](https://demo-nextsid.syah.my.id/). Demo berisi enam keluarga, 30 penduduk, dan enam perangkat desa dengan data serta avatar ilustratif fiktif.
+- **Akun bersama demo:** `admin@admin.com` · kata sandi `nextsid1234`. Akun ini hanya untuk tenant demo publik, bukan untuk tenant desa lain. Siapa pun dapat masuk dan mengubah isi demo; jangan masukkan data pribadi/rahasia atau gunakan kata sandi tersebut di tempat lain. Isi demo dapat berubah kapan saja.
 
-Untuk menyiapkan isi demo pada tenant tersendiri, buat tenant bernama `Desa Demo` dengan slug `demo` dan nama database berakhiran `_demo` (misalnya `nextsid_demo`), lalu jalankan `php artisan demo:seed` dari server aplikasi. Perintah ini menolak tenant dengan identitas atau database yang tidak cocok, dan mengisi akun demo, identitas, tiga keluarga fiktif, delapan penduduk, tiga perangkat desa, serta avatar WebP ilustratif. Perintah ini tidak membuat tenant atau database; lakukan melalui installer/pengelolaan tenant terlebih dahulu.
+Untuk menyiapkan tenant demo terisolasi yang databasenya sudah dibuat, jalankan `php artisan demo:migrate` lalu `php artisan demo:seed` dari server aplikasi. Kedua perintah hanya menerima tenant bernama `Desa Demo`, slug `demo`, dan database bersufiks `_demo`; perintah seed memperbarui akun, identitas Kuningan, enam keluarga fiktif, 30 penduduk, enam perangkat desa, serta avatar WebP ilustratif. Perintah ini tidak membuat tenant atau database.
 
 ## Fondasi
 

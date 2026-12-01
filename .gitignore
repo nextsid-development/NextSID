@@ -21,6 +21,7 @@
 /public/storage
 /karangtawang/
 /lengkong/
+/demo/
 /tenants/
 /database/*.sqlite
 /database/*.sqlite-*

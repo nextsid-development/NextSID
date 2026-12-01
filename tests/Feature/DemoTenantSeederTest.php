@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Resident;
 use App\Models\User;
 use App\Models\VillageOfficial;
 use App\Services\DemoTenantSeeder;
@@ -37,12 +38,17 @@ class DemoTenantSeederTest extends TestCase
 
         $this->assertSame('Administrator Demo', $admin->name);
         $this->assertTrue(Hash::check('nextsid1234', $admin->password));
-        $this->assertDatabaseCount('families', 3);
-        $this->assertDatabaseCount('residents', 8);
-        $this->assertDatabaseCount('village_officials', 3);
+        $this->assertDatabaseCount('families', 6);
+        $this->assertDatabaseCount('residents', 30);
+        $this->assertDatabaseCount('village_officials', 6);
+        $this->assertSame(6, Resident::query()->where('family_relationship', 'kepala_keluarga')->count());
         $this->assertDatabaseHas('village_identities', [
             'village_name' => 'Desa Demo',
             'head_name' => 'Budi Santoso',
+            'district_name' => 'Kuningan',
+            'regency_name' => 'Kabupaten Kuningan',
+            'province_name' => 'Jawa Barat',
+            'logo_path' => null,
         ]);
 
         foreach (VillageOfficial::query()->get() as $official) {
@@ -79,6 +85,10 @@ class DemoTenantSeederTest extends TestCase
 
         try {
             $this->artisan('demo:seed')
+                ->expectsOutput('Perintah ini hanya untuk tenant bernama Desa Demo dengan slug demo dan database berakhiran _demo.')
+                ->assertExitCode(1);
+
+            $this->artisan('demo:migrate')
                 ->expectsOutput('Perintah ini hanya untuk tenant bernama Desa Demo dengan slug demo dan database berakhiran _demo.')
                 ->assertExitCode(1);
         } finally {

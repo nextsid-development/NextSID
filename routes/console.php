@@ -136,3 +136,35 @@ Artisan::command('demo:seed', function (VillageRegistry $villages, DemoTenantSee
 
     return 0;
 })->purpose('Seed fictional preview data into the isolated Desa Demo tenant');
+
+Artisan::command('demo:migrate', function (VillageRegistry $villages): int {
+    $village = $villages->find('demo');
+
+    if (
+        $village === null
+        || $village['name'] !== 'Desa Demo'
+        || ! str_ends_with($village['database'], '_demo')
+    ) {
+        $this->error('Perintah ini hanya untuk tenant bernama Desa Demo dengan slug demo dan database berakhiran _demo.');
+
+        return 1;
+    }
+
+    $originalDefault = config('database.default');
+    $originalDatabase = config('database.connections.mysql.database');
+
+    try {
+        Config::set('database.default', 'mysql');
+        Config::set('database.connections.mysql.database', $village['database']);
+        DB::purge('mysql');
+
+        $exitCode = Artisan::call('migrate', ['--database' => 'mysql', '--force' => true]);
+        $this->output->write(Artisan::output());
+
+        return $exitCode;
+    } finally {
+        DB::purge('mysql');
+        Config::set('database.connections.mysql.database', $originalDatabase);
+        Config::set('database.default', $originalDefault);
+    }
+})->purpose('Run migrations only for the isolated Desa Demo database');
