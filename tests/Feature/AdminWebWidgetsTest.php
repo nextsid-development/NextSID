@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\VillageOfficial;
 use App\Models\WebWidget;
+use App\Services\PublicWebpImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -60,11 +61,11 @@ class AdminWebWidgetsTest extends TestCase
         $this->get('/admin/admin-web/widget/'.$widget->id.'/edit')
             ->assertOk()
             ->assertSee('Ubah widget khusus');
-        $this->get('/artikel')
+        $response = $this->get('/artikel')
             ->assertOk()
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
-            ->assertDontSee('<script>alert(1)</script>', false)
-            ->assertSee(asset('storage/'.$storedPath), false);
+            ->assertDontSee('<script>alert(1)</script>', false);
+        $response->assertSee(app(PublicWebpImages::class)->url($storedPath), false);
 
         $this->put('/admin/admin-web/widget/'.$widget->id, [
             'title' => 'Info khusus',
@@ -119,7 +120,7 @@ class AdminWebWidgetsTest extends TestCase
         ])->assertRedirect('/admin/admin-web/widget');
         $this->assertFalse($widget->fresh()->settings['show_overlay']);
 
-        $this->get('/artikel')
+        $this->get('/galeri')
             ->assertOk()
             ->assertSee('Kepala Desa')
             ->assertDontSee('Budi Santoso');

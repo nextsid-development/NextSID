@@ -412,6 +412,7 @@ class TenantProvisioner
             'APP_ENV' => 'production',
             'APP_DEBUG' => 'false',
             'APP_URL' => (string) $data['app_url'],
+            'SESSION_SECURE_COOKIE' => strtolower((string) parse_url((string) $data['app_url'], PHP_URL_SCHEME)) === 'https' ? 'true' : 'false',
             'DB_CONNECTION' => 'mysql',
             'DB_URL' => '',
             'DB_HOST' => (string) $data['db_host'],

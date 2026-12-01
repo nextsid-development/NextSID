@@ -60,11 +60,35 @@ class AdminWebSiteSettingsTest extends TestCase
         ])->assertRedirect('/admin/admin-web/pengaturan');
 
         $this->assertSame(2, WebSiteSetting::query()->findOrFail(1)->articles_per_page);
-        $this->get('/artikel')
-            ->assertOk()
-            ->assertSee('Berita 5')
-            ->assertSee('Berita 4')
-            ->assertDontSee('Berita 3');
+        $pageOne = $this->get('/artikel')->assertOk();
+        $this->assertSame(['Berita 5', 'Berita 4'], $this->articleIndexTitles($pageOne->getContent()));
+        $pageTwo = $this->get('/artikel?page=2')->assertOk();
+        $this->assertSame(['Berita 3', 'Berita 2'], $this->articleIndexTitles($pageTwo->getContent()));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function articleIndexTitles(string $html): array
+    {
+        $document = new \DOMDocument;
+        $previousLibxmlErrorSetting = libxml_use_internal_errors(true);
+        try {
+            $document->loadHTML($html);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousLibxmlErrorSetting);
+        }
+        $xpath = new \DOMXPath($document);
+        $links = $xpath->query(
+            '//section[contains(concat(" ", normalize-space(@class), " "), " article-index-page ")]'
+            .'//article[contains(concat(" ", normalize-space(@class), " "), " nextsid-news-small-card ")]//h3/a'
+        );
+
+        return array_map(
+            fn (\DOMElement $link): string => trim($link->textContent),
+            iterator_to_array($links),
+        );
     }
 
     private function loginAs(string $email): void

@@ -74,6 +74,12 @@
         <form method="post" action="/install" autocomplete="off">
             <input type="hidden" name="installer_token" value="{{ $token }}">
 
+            <h2>Kunci bootstrap installer</h2>
+            <label>Kunci bootstrap installer
+                <input name="installer_access_key" type="password" required minlength="32" maxlength="255" autocomplete="off">
+            </label>
+            <p class="muted">Masukkan kunci acak yang sudah disiapkan operator di konfigurasi server. Jangan kirim kunci melalui URL atau jaringan tanpa HTTPS.</p>
+
             <h2>Identitas tenant pertama</h2>
             <div class="grid">
                 <label>Nama desa

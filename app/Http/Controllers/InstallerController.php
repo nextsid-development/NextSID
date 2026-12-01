@@ -18,6 +18,17 @@ class InstallerController extends Controller
     {
         abort_if($villages->all() !== [], 404);
 
+        if (! $this->hasBootstrapKey()) {
+            return response(
+                'Installer belum tersedia. Atur NEXTSID_INSTALLER_KEY minimal 32 karakter pada konfigurasi server sebelum membuka installer.',
+                503,
+                [
+                    'Cache-Control' => 'no-store, private',
+                    'Content-Type' => 'text/plain; charset=UTF-8',
+                ],
+            );
+        }
+
         return response()
             ->view('installer.index', [
                 'token' => $this->issueToken(),
@@ -36,6 +47,7 @@ class InstallerController extends Controller
     public function store(Request $request, VillageRegistry $villages, TenantProvisioner $provisioner): Response
     {
         abort_if($villages->all() !== [], 404);
+        abort_unless($this->isValidBootstrapKey((string) $request->input('installer_access_key')), 403);
         abort_unless($this->isValidToken((string) $request->input('installer_token')), 419);
 
         $validator = Validator::make($request->all(), [
@@ -155,6 +167,7 @@ class InstallerController extends Controller
     {
         $values = $request->except([
             'installer_token',
+            'installer_access_key',
             'db_password',
             'admin_password',
             'admin_password_confirmation',
@@ -254,6 +267,22 @@ class InstallerController extends Controller
         $signature = hash_hmac('sha256', $issuedAt.'.'.$nonce, $key);
 
         return $issuedAt.'.'.$nonce.'.'.$signature;
+    }
+
+    private function hasBootstrapKey(): bool
+    {
+        $key = config('installer.bootstrap_key');
+
+        return is_string($key) && strlen($key) >= 32;
+    }
+
+    private function isValidBootstrapKey(string $provided): bool
+    {
+        $key = config('installer.bootstrap_key');
+
+        return is_string($key)
+            && strlen($key) >= 32
+            && hash_equals($key, $provided);
     }
 
     private function isValidToken(string $token): bool

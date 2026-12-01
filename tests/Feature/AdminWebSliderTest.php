@@ -8,6 +8,7 @@ use App\Models\WebCategory;
 use App\Models\WebGalleryAlbum;
 use App\Models\WebGalleryImage;
 use App\Models\WebSliderSetting;
+use App\Services\PublicWebpImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -59,12 +60,10 @@ class AdminWebSliderTest extends TestCase
         $firstPath = $article->image_path;
         $this->assertStringStartsWith('web-articles/desa-contoh/', $firstPath);
         Storage::disk('public')->assertExists($firstPath);
-        $this->get('/artikel')
-            ->assertOk()
-            ->assertSee(asset('storage/'.$firstPath), false);
-        $this->get('/artikel/berita-bergambar')
-            ->assertOk()
-            ->assertSee(asset('storage/'.$firstPath), false);
+        $articleIndex = $this->get('/artikel')->assertOk();
+        $articleIndex->assertSee(app(PublicWebpImages::class)->url($firstPath), false);
+        $articlePage = $this->get('/artikel/berita-bergambar')->assertOk();
+        $articlePage->assertSee(app(PublicWebpImages::class)->url($firstPath), false);
 
         $this->put('/admin/admin-web/artikel/'.$article->id, [
             'title' => 'Berita bergambar',
@@ -149,19 +148,19 @@ class AdminWebSliderTest extends TestCase
             'source' => 'latest',
             'image_count' => 1,
         ])->assertRedirect('/admin/admin-web/slider');
-        $this->get('/')
+        $latestResponse = $this->get('/')
             ->assertOk()
-            ->assertSee('nextsid-hero-slider', false)
-            ->assertSee(asset('storage/'.$latestPath), false);
+            ->assertSee('nextsid-hero-slider', false);
+        $latestResponse->assertSee(app(PublicWebpImages::class)->url($latestPath), false);
 
         $this->put('/admin/admin-web/slider', [
             'source' => 'featured',
             'image_count' => 1,
         ])->assertRedirect('/admin/admin-web/slider');
-        $this->get('/')
+        $featuredResponse = $this->get('/')
             ->assertOk()
-            ->assertSee('nextsid-hero-slider', false)
-            ->assertSee(asset('storage/'.$firstPath), false);
+            ->assertSee('nextsid-hero-slider', false);
+        $featuredResponse->assertSee(app(PublicWebpImages::class)->url($firstPath), false);
 
         $invalidGallerySetting = $this->from('/admin/admin-web/slider')
             ->put('/admin/admin-web/slider', [

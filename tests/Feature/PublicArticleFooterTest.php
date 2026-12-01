@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Models\WebArticle;
 use App\Models\WebCategory;
+use App\Services\PublicWebpImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -69,7 +70,6 @@ class PublicArticleFooterTest extends TestCase
             ->assertSee('https://www.reddit.com/submit?url=', false)
             ->assertSee('mailto:?subject=', false)
             ->assertSee('class="pFoot-google-icon"', false)
-            ->assertSee('<meta property="og:image" content="'.asset('storage/'.$imagePath).'">', false)
             ->assertSee('Artikel terkait')
             ->assertSee('Berita terkait')
             ->assertSee('Postingan populer')
@@ -77,6 +77,8 @@ class PublicArticleFooterTest extends TestCase
             ->assertSee('Random')
             ->assertSee('Kategori & Topik')
             ->assertSee('Arsip Artikel');
+        $expectedOpenGraphImage = url(app(PublicWebpImages::class)->url($imagePath));
+        $response->assertSee('<meta property="og:image" content="'.$expectedOpenGraphImage.'">', false);
 
         $content = $response->getContent();
         $articleRowPosition = strpos($content, '<div class="row g-4">');

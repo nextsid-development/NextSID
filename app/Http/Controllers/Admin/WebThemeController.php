@@ -8,6 +8,7 @@ use App\Support\TenantExtensionPaths;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,14 @@ use ZipArchive;
 
 class WebThemeController extends Controller
 {
+    private const MAX_THEME_ARCHIVE_ENTRIES = 1000;
+
+    private const MAX_THEME_ARCHIVE_ENTRY_BYTES = 10485760;
+
+    private const MAX_THEME_ARCHIVE_EXPANDED_BYTES = 104857600;
+
+    private const MAX_THEME_MANIFEST_BYTES = 1048576;
+
     public function index(Request $request): View
     {
         $this->tenantExtensionPaths($request, create: true);
@@ -63,11 +72,7 @@ class WebThemeController extends Controller
 
         $village = $request->attributes->get('village', []);
         $this->tenantExtensionPaths($request, create: true);
-        $extracted = $this->extractAndValidateTheme($temporaryPath, (string) ($village['slug'] ?? ''));
-
-        if (! $extracted['status']) {
-            throw ValidationException::withMessages(['theme' => $extracted['message']]);
-        }
+        $this->extractAndValidateTheme($temporaryPath, (string) ($village['slug'] ?? ''));
 
         return redirect()
             ->to($request->attributes->get('admin_path').'/admin-web/tema')
@@ -279,114 +284,252 @@ class WebThemeController extends Controller
             ->with('status', 'Tema berhasil dihapus.');
     }
 
-    private function extractAndValidateTheme(string $zipPath, string $villageSlug): array
+    private function extractAndValidateTheme(string $zipPath, string $villageSlug): void
     {
         $zip = new ZipArchive;
 
         if ($zip->open($zipPath) !== true) {
-            return ['status' => false, 'message' => 'Berkas tema tidak valid.'];
+            throw ValidationException::withMessages(['theme' => 'Berkas tema tidak valid.']);
         }
 
-        $manifestContents = null;
-        $safeRoot = null;
+        $staging = null;
 
-        for ($index = 0; $index < $zip->numFiles; $index++) {
-            $name = str_replace('\\', '/', (string) $zip->getNameIndex($index));
-
-            if (str_starts_with($name, '/') || str_contains($name, '../') || str_contains($name, '..\\')) {
-                $zip->close();
-
-                return ['status' => false, 'message' => 'Tema mengandung path berbahaya.'];
+        try {
+            if ($zip->numFiles < 1 || $zip->numFiles > self::MAX_THEME_ARCHIVE_ENTRIES) {
+                throw ValidationException::withMessages(['theme' => 'Tema harus berisi 1 hingga 1.000 entri berkas.']);
             }
 
-            if (preg_match('/(?:^|\/)theme\.json$/', $name) === 1) {
-                $manifestContents = $zip->getFromIndex($index);
-                $safeRoot = trim(Str::beforeLast($name, '/theme.json'), '/');
-                break;
-            }
-        }
+            $entries = [];
+            $seenNames = [];
+            $manifestIndexes = [];
+            $expandedBytes = 0;
 
-        if (! is_string($manifestContents)) {
+            for ($index = 0; $index < $zip->numFiles; $index++) {
+                $stat = $zip->statIndex($index);
+                $rawName = $zip->getNameIndex($index);
+
+                if (! is_array($stat) || ! is_string($rawName) || ! isset($stat['size'], $stat['comp_size'])) {
+                    throw ValidationException::withMessages(['theme' => 'Tema berisi entri ZIP yang tidak dapat dibaca.']);
+                }
+
+                $name = str_replace('\\', '/', $rawName);
+
+                if (! $this->isSafeThemeArchivePath($name)) {
+                    throw ValidationException::withMessages(['theme' => 'Tema mengandung path berbahaya.']);
+                }
+
+                $nameKey = strtolower($name);
+                if (isset($seenNames[$nameKey])) {
+                    throw ValidationException::withMessages(['theme' => 'Tema mengandung nama berkas duplikat.']);
+                }
+                $seenNames[$nameKey] = true;
+
+                $size = (int) $stat['size'];
+                $compressedSize = (int) $stat['comp_size'];
+
+                if ($size < 0 || $compressedSize < 0 || $size > self::MAX_THEME_ARCHIVE_ENTRY_BYTES) {
+                    throw ValidationException::withMessages(['theme' => 'Ukuran salah satu berkas tema melebihi batas 10 MB.']);
+                }
+
+                $expandedBytes += $size;
+                if ($expandedBytes > self::MAX_THEME_ARCHIVE_EXPANDED_BYTES) {
+                    throw ValidationException::withMessages(['theme' => 'Ukuran total tema setelah diekstrak melebihi batas 100 MB.']);
+                }
+
+                if (preg_match('/(?:^|\/)theme\.json$/', $name) === 1) {
+                    $manifestIndexes[] = $index;
+                }
+
+                $entries[] = [
+                    'index' => $index,
+                    'name' => $name,
+                    'raw_name' => $rawName,
+                    'size' => $size,
+                ];
+            }
+
+            if (count($manifestIndexes) !== 1) {
+                throw ValidationException::withMessages(['theme' => 'Tema harus memiliki tepat satu berkas theme.json.']);
+            }
+
+            $manifestIndex = $manifestIndexes[0];
+            $manifestEntry = $entries[$manifestIndex];
+
+            if ($manifestEntry['size'] > self::MAX_THEME_MANIFEST_BYTES) {
+                throw ValidationException::withMessages(['theme' => 'Berkas manifest tema melebihi batas 1 MB.']);
+            }
+
+            $manifestContents = $zip->getFromIndex($manifestIndex);
+
+            if (! is_string($manifestContents) || strlen($manifestContents) !== $manifestEntry['size']) {
+                throw ValidationException::withMessages(['theme' => 'Manifest tema tidak dapat dibaca dengan lengkap.']);
+            }
+
+            $manifest = json_decode($manifestContents, true);
+
+            if (! is_array($manifest) || ! $this->isValidManifest($manifest)) {
+                throw ValidationException::withMessages(['theme' => 'Manifest tema tidak valid atau kontrak NextSID tidak didukung.']);
+            }
+
+            $slug = Str::slug((string) ($manifest['slug'] ?? ''));
+
+            if ($slug === '' || $slug === 'nextsid-ui') {
+                throw ValidationException::withMessages(['theme' => 'Slug tema tidak valid atau bertabrakan dengan tema sistem.']);
+            }
+
+            $manifestName = $manifestEntry['name'];
+            $safeRoot = Str::beforeLast($manifestName, '/theme.json');
+            if ($safeRoot === $manifestName) {
+                $safeRoot = '';
+            }
+            $rootPrefix = $safeRoot === '' ? '' : $safeRoot.'/';
+            $allowedExtensions = ['json', 'css', 'js', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'woff', 'woff2'];
+
+            foreach ($entries as $entry) {
+                if (! str_starts_with($entry['name'], $rootPrefix)) {
+                    continue;
+                }
+
+                $relativeName = substr($entry['name'], strlen($rootPrefix));
+                if ($relativeName === '' || str_ends_with($relativeName, '/')) {
+                    continue;
+                }
+
+                $extension = strtolower(pathinfo($relativeName, PATHINFO_EXTENSION));
+                if (! in_array($extension, $allowedExtensions, true)) {
+                    throw ValidationException::withMessages(['theme' => 'Tema mengandung tipe berkas yang tidak diizinkan.']);
+                }
+            }
+
+            $themeDirectory = app(TenantExtensionPaths::class)->forVillage($villageSlug)['themes'];
+            $destination = Storage::disk('public')->path($themeDirectory.'/'.$slug);
+            $parentDirectory = dirname($destination);
+            File::ensureDirectoryExists($parentDirectory);
+
+            if (! is_dir($parentDirectory)) {
+                throw new RuntimeException('Folder tema tenant tidak dapat disiapkan.');
+            }
+
+            $staging = $parentDirectory.'/.'.$slug.'-staging-'.Str::random(16);
+            File::ensureDirectoryExists($staging);
+
+            if (! is_dir($staging)) {
+                throw new RuntimeException('Folder staging tema tidak dapat dibuat.');
+            }
+
+            foreach ($entries as $entry) {
+                if (! str_starts_with($entry['name'], $rootPrefix)) {
+                    continue;
+                }
+
+                $relativeName = substr($entry['name'], strlen($rootPrefix));
+                if ($relativeName === '' || str_ends_with($relativeName, '/')) {
+                    continue;
+                }
+
+                $input = $zip->getStream($entry['raw_name']);
+                if (! is_resource($input)) {
+                    throw ValidationException::withMessages(['theme' => 'Berkas tema tidak dapat diekstrak.']);
+                }
+
+                $target = $staging.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $relativeName);
+                File::ensureDirectoryExists(dirname($target));
+                $output = fopen($target, 'xb');
+
+                if (! is_resource($output)) {
+                    fclose($input);
+                    throw new RuntimeException('Berkas tema tidak dapat ditulis ke folder staging.');
+                }
+
+                try {
+                    $copiedBytes = stream_copy_to_stream($input, $output, $entry['size'] + 1);
+                } finally {
+                    fclose($input);
+                    fclose($output);
+                }
+
+                if ($copiedBytes !== $entry['size']) {
+                    throw ValidationException::withMessages(['theme' => 'Berkas tema gagal diekstrak secara lengkap.']);
+                }
+            }
+
+            $cssPath = data_get($manifest, 'assets.css');
+            $thumbnailPath = $manifest['thumbnail'] ?? null;
+
+            if (
+                ($cssPath !== null && ! File::exists($staging.'/'.$cssPath))
+                || ($thumbnailPath !== null && ! File::exists($staging.'/'.$thumbnailPath))
+            ) {
+                throw ValidationException::withMessages(['theme' => 'Tema tidak menyertakan berkas aset yang tercantum di manifest.']);
+            }
+
+            $this->promoteStagedTheme($staging, $destination, $slug);
+        } finally {
             $zip->close();
 
-            return ['status' => false, 'message' => 'Tema tidak memiliki theme.json.'];
+            if ($staging !== null && File::isDirectory($staging) && ! File::deleteDirectory($staging)) {
+                Log::critical('Failed to remove a staged tenant theme directory.', [
+                    'path' => $staging,
+                ]);
+            }
+        }
+    }
+
+    private function isSafeThemeArchivePath(string $name): bool
+    {
+        if (
+            $name === ''
+            || str_starts_with($name, '/')
+            || str_contains($name, "\0")
+            || str_contains($name, '//')
+            || preg_match('/[<>:"|?*\x00-\x1f]/', $name) === 1
+        ) {
+            return false;
         }
 
-        $manifest = json_decode($manifestContents, true);
-        $zip->close();
-
-        if (! is_array($manifest) || ! $this->isValidManifest($manifest)) {
-            return ['status' => false, 'message' => 'Manifest tema tidak valid atau kontrak NextSID tidak didukung.'];
+        foreach (explode('/', rtrim($name, '/')) as $segment) {
+            if (
+                $segment === ''
+                || $segment === '.'
+                || $segment === '..'
+                || str_ends_with($segment, '.')
+                || str_ends_with($segment, ' ')
+            ) {
+                return false;
+            }
         }
 
-        $slug = Str::slug((string) ($manifest['slug'] ?? ''));
+        return true;
+    }
 
-        if ($slug === '' || $slug === 'nextsid-ui') {
-            return ['status' => false, 'message' => 'Slug tema tidak valid atau bertabrakan dengan tema sistem.'];
-        }
-
-        $themeDirectory = app(TenantExtensionPaths::class)->forVillage($villageSlug)['themes'];
-        $destination = Storage::disk('public')->path($themeDirectory.'/'.$slug);
-        File::ensureDirectoryExists(dirname($destination));
+    private function promoteStagedTheme(string $staging, string $destination, string $slug): void
+    {
+        $previousDirectory = null;
 
         if (File::exists($destination)) {
-            File::deleteDirectory($destination);
-        }
+            $previousDirectory = dirname($destination).'/.'.$slug.'-previous-'.Str::random(16);
 
-        $zip = new ZipArchive;
-
-        if ($zip->open($zipPath) !== true) {
-            return ['status' => false, 'message' => 'Berkas tema tidak dapat dibuka.'];
-        }
-
-        for ($index = 0; $index < $zip->numFiles; $index++) {
-            $name = str_replace('\\', '/', (string) $zip->getNameIndex($index));
-
-            if ($safeRoot !== null && $safeRoot !== '') {
-                $name = Str::after($name, $safeRoot.'/');
-            }
-
-            if ($name === '' || str_ends_with($name, '/') || str_contains($name, '../') || str_starts_with($name, '../')) {
-                continue;
-            }
-
-            $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-
-            if (! in_array($extension, ['json', 'css', 'js', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'woff', 'woff2'], true)) {
-                $zip->close();
-                File::deleteDirectory($destination);
-
-                return ['status' => false, 'message' => 'Tema mengandung tipe berkas yang tidak diizinkan.'];
+            if (! File::moveDirectory($destination, $previousDirectory)) {
+                throw new RuntimeException('Tema lama tidak dapat dipindahkan untuk penggantian yang aman.');
             }
         }
 
-        $rootPrefix = $safeRoot === null || $safeRoot === '' ? '' : $safeRoot.'/';
+        if (! File::moveDirectory($staging, $destination)) {
+            if ($previousDirectory !== null && ! File::moveDirectory($previousDirectory, $destination)) {
+                Log::critical('Failed to restore the previous tenant theme after a staging promotion failure.', [
+                    'path' => $previousDirectory,
+                    'destination' => $destination,
+                ]);
 
-        for ($index = 0; $index < $zip->numFiles; $index++) {
-            $name = str_replace('\\', '/', (string) $zip->getNameIndex($index));
-
-            if (! str_starts_with($name, $rootPrefix) || str_ends_with($name, '/')) {
-                continue;
+                throw new RuntimeException('Tema baru gagal dipasang dan tema lama tidak dapat dipulihkan.');
             }
 
-            $relativeName = $rootPrefix === '' ? $name : Str::after($name, $rootPrefix);
-
-            if ($relativeName === '' || str_contains($relativeName, '../')) {
-                continue;
-            }
-
-            $target = $destination.'/'.$relativeName;
-            File::ensureDirectoryExists(dirname($target));
-            $contents = $zip->getFromIndex($index);
-
-            if (is_string($contents)) {
-                File::put($target, $contents);
-            }
+            throw new RuntimeException('Tema tervalidasi gagal dipindahkan ke folder aktif.');
         }
 
-        $zip->close();
-
-        return ['status' => true, 'slug' => $slug];
+        if ($previousDirectory !== null && ! File::deleteDirectory($previousDirectory)) {
+            throw new RuntimeException('Tema baru berhasil dipasang, tetapi folder tema lama gagal dibersihkan.');
+        }
     }
 
     private function isValidManifest(array $manifest): bool

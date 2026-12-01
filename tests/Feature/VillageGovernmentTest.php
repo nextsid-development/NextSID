@@ -6,6 +6,7 @@ use App\Models\Resident;
 use App\Models\User;
 use App\Models\VillageOfficial;
 use App\Models\WebWidget;
+use App\Services\PublicWebpImages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -135,14 +136,14 @@ class VillageGovernmentTest extends TestCase
         $official = VillageOfficial::query()->firstOrFail();
         $this->assertNotNull($official->photo_path);
         Storage::disk('public')->assertExists($official->photo_path);
-        $this->get('/')
+        $response = $this->get('/')
             ->assertOk()
             ->assertSee('Aparatur Desa')
-            ->assertSee(asset('storage/'.$official->photo_path), false)
             ->assertSee('data-official-previous', false)
             ->assertSee('data-official-play', false)
             ->assertSee('data-official-pause', false)
             ->assertSee('data-official-next', false);
+        $response->assertSee(app(PublicWebpImages::class)->url($official->photo_path), false);
 
         $this->put('/admin/pemerintahan-desa/pengaturan-slider', [
             'autoplay' => '0',

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\WebArticle;
 use App\Models\WebCategory;
 use App\Models\WebComment;
+use App\Models\WebSiteSetting;
 use App\Models\WebTicker;
 use App\Services\ArticleHtmlSanitizer;
 use App\Services\CaptchaChallenge;
@@ -164,10 +165,12 @@ class WebArticleController extends Controller
 
     public function publicIndex(Request $request, PublicWebWidgets $publicWebWidgets): View
     {
+        $defaultPerPage = max(1, min(50, (int) (WebSiteSetting::query()->value('articles_per_page') ?? 8)));
+        $allowedPageSizes = array_values(array_unique([$defaultPerPage, 10, 20, 100]));
         $filters = $request->validate([
-            'per_page' => ['sometimes', 'integer', Rule::in([10, 20, 100])],
+            'per_page' => ['sometimes', 'integer', Rule::in($allowedPageSizes)],
         ]);
-        $perPage = (int) ($filters['per_page'] ?? 10);
+        $perPage = (int) ($filters['per_page'] ?? $defaultPerPage);
         $category = null;
         $categorySlug = $request->query('kategori');
 

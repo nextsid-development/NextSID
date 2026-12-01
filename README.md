@@ -7,7 +7,7 @@
 NextSID adalah aplikasi layanan dan administrasi desa berbasis Laravel. Proyek ini dimulai dengan skema data baru; tidak ada database OpenSID lama yang diimpor.
 Versi mengikuti format `YY.MM.PATCH.BUILD`; `26.12.0.0` menandai jalur pengembangan Desember 2026. Versi aplikasi dapat diubah melalui `APP_VERSION`.
 
-Dokumen: [Tentang NextSID](./About.md) · [Cara memasang](./HowToInstall.md) · [Manifesto](./NextSID-Manifesto.md) · [Kontribusi](./CONTRIBUTING.md) · [Lisensi](./LICENSE) · [Pemberitahuan pihak ketiga](./THIRD-PARTY-NOTICES.md) · [Wiki pengembang](https://github.com/nextsid-development/nextsid-development.github.io)
+Dokumen: [Tentang NextSID](./About.md) · [Cara memasang](./HowToInstall.md) · [Manifesto](./NextSID-Manifesto.md) · [Kontribusi](./CONTRIBUTING.md) · [Kebijakan keamanan](./SECURITY.md) · [Lisensi](./LICENSE) · [Pemberitahuan pihak ketiga](./THIRD-PARTY-NOTICES.md) · [Wiki pengembang](https://github.com/nextsid-development/nextsid-development.github.io)
 
 ## Preview dan demo
 
@@ -55,7 +55,7 @@ Setiap domain harus diarahkan oleh DNS dan web server ke folder `public` aplikas
 
 Untuk Cloudflare Tunnel atau reverse proxy, arahkan semua hostname tenant ke origin aplikasi yang sama tanpa path prefix dan pertahankan header `Host` yang benar agar NextSID dapat memilih tenant. DNS dan SSL harus aktif untuk setiap domain.
 
-Tenant pertama dipasang melalui `/install` saat belum ada tenant terdaftar. Tenant berikutnya ditambahkan dari **Pengaturan → Tenant/desa**; setiap tenant memakai database sendiri. Folder tenant baru dikecualikan dari Git.
+Tenant pertama dipasang melalui `/install` saat belum ada tenant terdaftar. Sebelum membuka wizard, operator menyiapkan `NEXTSID_INSTALLER_KEY` acak minimal 32 karakter di environment server atau `.env`; installer juga dibatasi laju permintaannya dan otomatis ditutup setelah tenant terdaftar. Tenant berikutnya ditambahkan dari **Pengaturan → Tenant/desa**; setiap tenant memakai database sendiri. Folder tenant baru dikecualikan dari Git.
 
 ## Menjalankan aplikasi
 

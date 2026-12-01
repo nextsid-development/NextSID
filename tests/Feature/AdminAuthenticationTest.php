@@ -116,6 +116,26 @@ class AdminAuthenticationTest extends TestCase
             ->assertSee('Aktivitas penduduk');
     }
 
+    public function test_session_cookie_honors_the_secure_cookie_setting(): void
+    {
+        config(['session.secure' => true]);
+        $admin = User::factory()->create([
+            'email' => 'secure-admin@example.test',
+            'password' => 'correct horse battery staple',
+            'is_admin' => true,
+        ]);
+
+        $response = $this->postWithCaptcha('/admin/login', [
+            'email' => $admin->email,
+            'password' => 'correct horse battery staple',
+        ])->assertRedirect('/admin');
+        $sessionCookie = collect($response->headers->getCookies())
+            ->first(fn ($cookie): bool => $cookie->getName() === 'nextsid-desa-contoh-session');
+
+        $this->assertNotNull($sessionCookie);
+        $this->assertTrue($sessionCookie->isSecure());
+    }
+
     public function test_dashboard_brand_and_title_follow_tenant_identity(): void
     {
         Storage::fake('public');

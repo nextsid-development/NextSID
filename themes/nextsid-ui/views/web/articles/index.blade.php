@@ -17,9 +17,13 @@
                         @if ($selectedCategory)
                             <input type="hidden" name="kategori" value="{{ $selectedCategory->slug }}">
                         @endif
+                        @php
+                            $pageSizes = array_values(array_unique([$perPage, 10, 20, 100]));
+                            sort($pageSizes);
+                        @endphp
                         <label class="form-label mb-0" for="article-page-size">Tampilkan</label>
                         <select class="form-select form-select-sm" id="article-page-size" name="per_page">
-                            @foreach ([10, 20, 100] as $pageSize)
+                            @foreach ($pageSizes as $pageSize)
                                 <option value="{{ $pageSize }}" @selected($perPage === $pageSize)>{{ $pageSize }} artikel</option>
                             @endforeach
                         </select>

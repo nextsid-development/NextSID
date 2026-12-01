@@ -13,6 +13,7 @@ Panduan ini mencakup Laragon di Windows, Cloudflare Zero Trust Tunnel untuk doma
 - Folder aplikasi, `storage/app`, `bootstrap/cache`, dan—bila tautan belum ada—folder `public` dapat ditulis oleh PHP.
 - Database kosong untuk setiap tenant. Akun koneksi aplikasi harus memiliki hak migrasi pada setiap database; hak `CREATE DATABASE` diperlukan hanya jika installer diminta membuat database.
 - Domain dan HTTPS/sertifikat SSL untuk penggunaan publik.
+- Sebelum `/install` dibuka dari jaringan, siapkan `NEXTSID_INSTALLER_KEY` acak minimal 32 karakter pada environment web server atau `.env`. Jangan masukkan kunci ke URL atau repository.
 
 > **Penting:** installer web mengatur konfigurasi, database, migrasi, akun administrator, dan tenant. Installer tidak menjalankan Composer atau membangun aset JavaScript/CSS melalui HTTP. Menjalankan package manager dari halaman publik tidak aman. Karena belum ada paket rilis resmi, pengguna biasa perlu menunggu paket lengkap; source checkout biasa belum siap unggah.
 
@@ -22,12 +23,13 @@ Panduan ini mencakup Laragon di Windows, Cloudflare Zero Trust Tunnel untuk doma
 2. Tempatkan paket NextSID lengkap di `C:\laragon\www\nextsid`. Paket harus sudah berisi `vendor\` dan `public\build\manifest.json`; installer tidak mengunduh dependency.
 3. Jalankan Apache dan MySQL dari Laragon. Pastikan Apache melayani folder `nextsid\public` (document root tidak boleh root source).
 4. Buka HeidiSQL melalui Laragon dan buat **database kosong**—misalnya `nextsid_desa`—beserta akun MySQL yang punya hak pada database itu. Jangan gunakan database desa/produksi yang sudah ada.
-5. Buka `http://nextsid.test/install` (atau alamat virtual host Laragon yang dibuat untuk folder tersebut).
-6. Di wizard, isi nama dan slug desa, alamat situs lokal, database yang dibuat pada langkah sebelumnya, akun admin desa, dan kunci pengelola platform. Biarkan pembuatan database nonaktif jika akun MySQL hanya diberi akses ke database yang sudah dibuat.
-7. Tunggu pemeriksaan server dan migrasi selesai. Jika ada prasyarat gagal, ikuti pesan wizard sebelum mencoba lagi.
-8. Masuk ke `/admin/login`, lalu lengkapi identitas, logo, wilayah, pengguna, modul, dan pengaturan portal.
-9. Untuk tenant berikutnya, buat database kosong terpisah lalu gunakan menu **Pengaturan → Tenant/desa**. Jangan arahkan dua tenant ke database yang sama.
-10. Akses lokal dapat diuji dengan domain Laragon atau slug tenant. Untuk akses publik sementara lewat domain milik sendiri, lanjutkan ke bagian Cloudflare Tunnel di bawah.
+5. Salin `.env.example` menjadi `.env` melalui File Explorer bila belum ada, lalu isi `NEXTSID_INSTALLER_KEY` dengan kunci acak minimal 32 karakter. Gunakan kunci yang berbeda untuk setiap instalasi dan jangan memakai kata sandi admin atau database.
+6. Buka `http://nextsid.test/install` (atau alamat virtual host Laragon yang dibuat untuk folder tersebut). Untuk server publik, aktifkan HTTPS sebelum mengirim kunci ini.
+7. Di wizard, masukkan kunci bootstrap yang disimpan di `.env`, lalu isi nama dan slug desa, alamat situs lokal, database yang dibuat pada langkah sebelumnya, akun admin desa, dan kunci pengelola platform. Biarkan pembuatan database nonaktif jika akun MySQL hanya diberi akses ke database yang sudah dibuat.
+8. Tunggu pemeriksaan server dan migrasi selesai. Jika ada prasyarat gagal, ikuti pesan wizard sebelum mencoba lagi.
+9. Masuk ke `/admin/login`, lalu lengkapi identitas, logo, wilayah, pengguna, modul, dan pengaturan portal.
+10. Untuk tenant berikutnya, buat database kosong terpisah lalu gunakan menu **Pengaturan → Tenant/desa**. Jangan arahkan dua tenant ke database yang sama.
+11. Akses lokal dapat diuji dengan domain Laragon atau slug tenant. Untuk akses publik sementara lewat domain milik sendiri, lanjutkan ke bagian Cloudflare Tunnel di bawah.
 
 Pengembang yang membangun dari source dapat menyiapkan dependencies dan assets pada mesin pengembangan. Perintah build bukan bagian dari workflow operator desa dan tidak boleh dijalankan oleh endpoint web.
 
@@ -68,10 +70,11 @@ Cloudflare dapat membuat DNS route ketika published application ditambahkan. Jik
 4. Aktifkan PHP 8.4+, ekstensi GD dengan dukungan WebP lossless, dan ekstensi `pdo_mysql`. Pastikan HTTPS aktif sebelum memasukkan kredensial database atau membuat akun.
 5. Pada menu **MySQL Databases**, buat database kosong dan pengguna database. Berikan hak yang diperlukan pada database NextSID. Untuk database tenant tambahan, akun yang disimpan di `.env` juga harus diberi akses ke database baru; atau gunakan pilihan pembuatan database bila hak akun mendukungnya.
 6. Pastikan `.env` dan folder `storage` tidak dapat diakses melalui web. Berikan izin tulis terbatas pada `.env`, `storage/app`, `bootstrap/cache`, dan bila diperlukan `public`.
-7. Buka `https://domain-desa.example.id/install`, isi formulir, dan tunggu migrasi selesai. Jangan gunakan database yang sudah berisi tabel atau data lain.
-8. Masuk ke `/admin/login`, lengkapi identitas desa, dan uji portal publik.
-9. Untuk tenant berikutnya, buka **Pengaturan → Tenant/desa**, buat database terpisah, isi domain dan akun administrator baru, lalu masukkan kunci pengelola platform.
-10. Tambahkan hostname/domain tenant baru di cPanel/DNS agar menuju document root aplikasi yang sama. Pastikan SSL berlaku untuk setiap domain.
+7. Salin `.env.example` menjadi `.env` melalui File Manager bila belum ada, lalu atur `NEXTSID_INSTALLER_KEY` dengan kunci acak minimal 32 karakter pada `.env` atau environment PHP hosting. Hapus cache konfigurasi lama jika paket deploy memilikinya.
+8. Buka `https://domain-desa.example.id/install`, masukkan kunci bootstrap, isi formulir, dan tunggu migrasi selesai. Jangan gunakan database yang sudah berisi tabel atau data lain.
+9. Masuk ke `/admin/login`, lengkapi identitas desa, dan uji portal publik.
+10. Untuk tenant berikutnya, buka **Pengaturan → Tenant/desa**, buat database terpisah, isi domain dan akun administrator baru, lalu masukkan kunci pengelola platform.
+11. Tambahkan hostname/domain tenant baru di cPanel/DNS agar menuju document root aplikasi yang sama. Pastikan SSL berlaku untuk setiap domain.
 
 ### Jika cPanel tidak mengizinkan symlink
 
@@ -80,7 +83,8 @@ Saat pemasangan pertama, NextSID membuat `public/storage` yang mengarah ke `stor
 ## Tentang installer dan keamanan
 
 - `/install` hanya tersedia selama belum ada tenant terdaftar. Setelah konfigurasi pertama berhasil, endpoint instalasi ditutup.
-- Token instalasi bertanda tangan dan kedaluwarsa; wizard pertama tidak menggunakan cookie sesi sebelum `APP_KEY` tersedia.
+- `/install` memerlukan `NEXTSID_INSTALLER_KEY` minimal 32 karakter yang disiapkan operator di luar form, dan dibatasi hingga 10 permintaan per menit. Token bertanda tangan juga kedaluwarsa; wizard pertama tidak menggunakan cookie sesi sebelum `APP_KEY` tersedia.
+- Installer menetapkan `SESSION_SECURE_COOKIE=true` jika URL utama menggunakan HTTPS. Untuk produksi, gunakan HTTPS end-to-end atau terminasi TLS melalui proxy tepercaya; konfigurasi lokal HTTP mempertahankan nilai `false`.
 - Installer tidak menimpa database yang sudah memiliki tabel. Jika proses terhenti setelah migrasi dimulai, ulangi dengan slug dan nama database yang sama agar status proses privat dapat digunakan untuk melanjutkan.
 - Akun administrator desa dibuat untuk database tenant tersebut. Kunci pengelola platform adalah kredensial terpisah; hanya hash-nya yang disimpan di storage privat. Simpan kunci ini dengan aman dan jangan membagikannya ke semua operator.
 - Tenant baru berada di `tenants/{slug}`. Tenant lama di folder root tetap dikenali untuk kompatibilitas. Database MySQL tidak disimpan dalam folder source.

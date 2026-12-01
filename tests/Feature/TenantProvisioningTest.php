@@ -26,6 +26,7 @@ class TenantProvisioningTest extends TestCase
             'database.default' => 'sqlite',
             'session.driver' => 'database',
             'session.connection' => 'sqlite',
+            'installer.bootstrap_key' => str_repeat('a', 64),
         ]);
 
         $this->installerKeyExisted = is_file(storage_path('app/private/installer.key'));
@@ -60,6 +61,8 @@ class TenantProvisioningTest extends TestCase
             ->assertSee('PHP 8.4 atau lebih baru')
             ->assertSee('GD dengan dukungan WebP lossless')
             ->assertSee('installer_token', false)
+            ->assertSee('installer_access_key', false)
+            ->assertDontSee(str_repeat('a', 64))
             ->assertSee('Akun administrator desa');
     }
 
@@ -74,9 +77,38 @@ class TenantProvisioningTest extends TestCase
 
         $this->assertArrayHasKey(1, $matches);
 
-        $this->post('/install', ['installer_token' => $matches[1]])
+        $this->post('/install', [
+            'installer_access_key' => str_repeat('a', 64),
+            'installer_token' => $matches[1],
+        ])
             ->assertUnprocessable()
             ->assertSee('Instalasi belum dapat dilanjutkan.');
+    }
+
+    public function test_installer_rejects_missing_or_incorrect_bootstrap_key(): void
+    {
+        $registry = \Mockery::mock(VillageRegistry::class);
+        $registry->shouldReceive('all')->andReturn([]);
+        $this->app->instance(VillageRegistry::class, $registry);
+
+        $this->get('/install')
+            ->assertOk()
+            ->assertSee('installer_access_key', false);
+
+        $this->post('/install', ['installer_access_key' => str_repeat('b', 64)])
+            ->assertForbidden();
+    }
+
+    public function test_installer_is_unavailable_without_a_strong_bootstrap_key(): void
+    {
+        config(['installer.bootstrap_key' => '']);
+        $registry = \Mockery::mock(VillageRegistry::class);
+        $registry->shouldReceive('all')->andReturn([]);
+        $this->app->instance(VillageRegistry::class, $registry);
+
+        $this->get('/install')
+            ->assertStatus(503)
+            ->assertSee('NEXTSID_INSTALLER_KEY');
     }
 
     public function test_installer_is_closed_after_a_tenant_exists(): void

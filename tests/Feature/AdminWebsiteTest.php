@@ -848,7 +848,7 @@ class AdminWebsiteTest extends TestCase
         }
     }
 
-    public function test_article_index_defaults_to_ten_and_supports_custom_page_sizes(): void
+    public function test_article_index_uses_configured_default_and_supports_custom_page_sizes(): void
     {
         $category = WebCategory::create([
             'name' => 'Berita',
@@ -871,11 +871,12 @@ class AdminWebsiteTest extends TestCase
         $defaultPage = $this->get('/artikel')
             ->assertOk()
             ->assertSee('data-article-sidebar-tab', false)
+            ->assertSee('8 artikel')
             ->assertSee('10 artikel')
             ->assertSee('20 artikel')
             ->assertSee('100 artikel')
             ->assertSee('Navigasi halaman artikel');
-        $this->assertSame(10, substr_count($defaultPage->getContent(), 'class="nextsid-news-small-card"'));
+        $this->assertSame(8, substr_count($defaultPage->getContent(), 'class="nextsid-news-small-card"'));
 
         $twentyPerPage = $this->get('/artikel?per_page=20')
             ->assertOk()

@@ -9,12 +9,19 @@ use App\Services\UpcomingIndonesianCelebration;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use ZipArchive;
 
 class AdminWebThemeTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * @var list<string>
+     */
+    private array $themeArchives = [];
 
     protected function setUp(): void
     {
@@ -25,6 +32,15 @@ class AdminWebThemeTest extends TestCase
             'session.driver' => 'database',
             'session.connection' => 'sqlite',
         ]);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->themeArchives as $path) {
+            File::delete($path);
+        }
+
+        parent::tearDown();
     }
 
     public function test_administrator_can_view_scan_activate_and_configure_themes(): void
@@ -223,6 +239,94 @@ class AdminWebThemeTest extends TestCase
             'slug' => 'sample-theme',
             'path' => 'villages/desa-kedua/themes/sample-theme',
         ]);
+    }
+
+    public function test_theme_upload_replaces_existing_files_only_after_validated_extraction(): void
+    {
+        Storage::fake('public');
+        $administrator = User::factory()->create([
+            'email' => 'admin@example.test',
+            'password' => 'correct horse battery staple',
+            'is_admin' => true,
+            'role' => 'administrator',
+        ]);
+        $this->loginAs($administrator->email);
+
+        $themePath = 'villages/desa-contoh/themes/sample-theme';
+        Storage::disk('public')->put($themePath.'/old.css', '.old { color: red; }');
+
+        $this->post('/admin/admin-web/tema/unggah', [
+            'theme' => $this->themeArchive([
+                'sample-theme/theme.json' => json_encode([
+                    'contract' => 'nextsid-theme/v1',
+                    'engine' => 'safe-assets',
+                    'name' => 'Sample Theme',
+                    'slug' => 'sample-theme',
+                    'assets' => ['css' => 'theme.css'],
+                ], JSON_THROW_ON_ERROR),
+                'sample-theme/theme.css' => '.sample { color: blue; }',
+            ]),
+        ])->assertRedirect('/admin/admin-web/tema');
+
+        $this->assertTrue(Storage::disk('public')->exists($themePath.'/theme.json'));
+        $this->assertTrue(Storage::disk('public')->exists($themePath.'/theme.css'));
+        $this->assertFalse(Storage::disk('public')->exists($themePath.'/old.css'));
+    }
+
+    public function test_oversized_theme_entry_is_rejected_without_changing_the_existing_theme(): void
+    {
+        Storage::fake('public');
+        $administrator = User::factory()->create([
+            'email' => 'admin@example.test',
+            'password' => 'correct horse battery staple',
+            'is_admin' => true,
+            'role' => 'administrator',
+        ]);
+        $this->loginAs($administrator->email);
+
+        $themePath = 'villages/desa-contoh/themes/sample-theme';
+        Storage::disk('public')->put($themePath.'/old.css', '.old { color: red; }');
+
+        $this->from('/admin/admin-web/tema/unggah')
+            ->post('/admin/admin-web/tema/unggah', [
+                'theme' => $this->themeArchive([
+                    'sample-theme/theme.json' => json_encode([
+                        'contract' => 'nextsid-theme/v1',
+                        'engine' => 'safe-assets',
+                        'name' => 'Sample Theme',
+                        'slug' => 'sample-theme',
+                        'assets' => ['css' => 'theme.css'],
+                    ], JSON_THROW_ON_ERROR),
+                    'sample-theme/theme.css' => str_repeat('a', 10485761),
+                ]),
+            ])
+            ->assertRedirect('/admin/admin-web/tema/unggah');
+
+        $this->assertTrue(Storage::disk('public')->exists($themePath.'/old.css'));
+        $this->assertFalse(Storage::disk('public')->exists($themePath.'/theme.json'));
+        $this->assertSame([], Storage::disk('public')->allDirectories($themePath));
+    }
+
+    /**
+     * @param  array<string, string>  $entries
+     */
+    private function themeArchive(array $entries): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'nextsid-theme-');
+        $this->assertNotFalse($path);
+        $path = (string) $path;
+        $this->themeArchives[] = $path;
+
+        $zip = new ZipArchive;
+        $this->assertSame(true, $zip->open($path, ZipArchive::OVERWRITE));
+
+        foreach ($entries as $name => $contents) {
+            $this->assertTrue($zip->addFromString($name, $contents));
+        }
+
+        $this->assertTrue($zip->close());
+
+        return new UploadedFile($path, 'sample-theme.zip', 'application/zip', null, true);
     }
 
     private function loginAs(string $email, string $password = 'correct horse battery staple'): void

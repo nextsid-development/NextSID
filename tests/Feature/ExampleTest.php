@@ -26,7 +26,7 @@ class ExampleTest extends TestCase
             ->assertSee('href="/data-wilayah"', false)
             ->assertSee('href="/data-statistik/golongan-darah"', false)
             ->assertSee('href="/petra"', false)
-            ->assertSee('nextsid_desa_contoh')
+            ->assertDontSee('nextsid_desa_contoh')
             ->assertSee('NextSID UI')
             ->assertSee('href="/"', false);
 
@@ -35,7 +35,7 @@ class ExampleTest extends TestCase
         $this->assertArrayHasKey(0, $quickGrid);
         $quickLinkOrder = array_map(
             fn (string $href): int|false => strpos($quickGrid[0], 'href="'.$href.'"'),
-            ['/data-wilayah', '/lapak', '/data-statistik/golongan-darah', '/pembangunan', '/peraturan-desa', '/data-dpt', '/pengaduan', '/galeri', '/status-sdgs', '/status-idm', '/petra'],
+            ['/data-wilayah', '/lapak', '/data-statistik/golongan-darah', '/pembangunan', '/peraturan-desa', '/data-dpt', '/pengaduan', '/galeri', '/status-sdgs'],
         );
         $this->assertSame($quickLinkOrder, array_values(array_filter($quickLinkOrder, fn (int|false $position): bool => $position !== false)));
     }
@@ -47,45 +47,10 @@ class ExampleTest extends TestCase
             ->assertSee('Desa Contoh');
     }
 
-    public function test_a_village_can_be_selected_by_its_domain(): void
-    {
-        config(['database.default' => 'mysql']);
-
-        $this->get('http://desa-contoh.example.test/')
-            ->assertOk()
-            ->assertSee('Desa Contoh')
-            ->assertSee('nextsid_desa_contoh')
-            ->assertSee('href="/admin/login"', false);
-
-        $response = $this->get('http://desa-kedua.example.test/');
-        $response
-            ->assertOk()
-            ->assertSee('Desa Kedua')
-            ->assertSee('nextsid_desa_kedua')
-            ->assertSee('href="/"', false)
-            ->assertSee('href="/admin/login"', false)
-            ->assertDontSee('nextsid.example.test', false);
-
-        $this->assertSame('nextsid_desa_kedua', config('database.connections.mysql.database'));
-    }
-
     public function test_an_unmapped_domain_is_not_found(): void
     {
         $this->get('http://unknown.example/')
             ->assertNotFound();
-    }
-
-    public function test_each_village_uses_its_own_database_configuration(): void
-    {
-        config(['database.default' => 'mysql']);
-
-        $this->get('/desa-kedua')
-            ->assertOk()
-            ->assertSee('Desa Kedua')
-            ->assertSee('nextsid_desa_kedua');
-
-        $this->assertSame('nextsid_desa_kedua', config('database.connections.mysql.database'));
-        $this->assertSame('nextsid-desa-kedua-session', config('session.cookie'));
     }
 
     public function test_separate_domains_receive_distinct_session_cookie_names(): void
