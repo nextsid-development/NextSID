@@ -18,6 +18,7 @@
         </include>
     </source>
     <php>
+        <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" force="true"/>
         <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_URL" value="http://nextsid.example.test" force="true"/>
         <env name="NEXTSID_DEFAULT_VILLAGE" value="desa-contoh" force="true"/>
