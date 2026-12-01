@@ -226,7 +226,7 @@ Pekerjaan ini dilakukan setelah audit awal atas permintaan maintainer. Tidak ada
 | A-04 — Cookie Secure | **Diterapkan.** Cookie sesi Secure mengikuti default environment produksi; installer memilih nilainya berdasarkan skema `APP_URL`, sementara `.env.example` mempertahankan konfigurasi pengembangan lokal. Perilaku di belakang beragam reverse proxy belum diverifikasi. |
 | A-05 — Password backup | **Penguatan diterapkan; operasi belum diverifikasi.** Password dipindahkan dari argumen proses ke option file sementara di `storage/app/private`; error untuk pengguna dibuat umum, detail masuk log aplikasi, dan berkas sementara dibersihkan. Izin POSIX diatur ketat; di Windows, keamanan mengandalkan ACL direktori privat yang diwarisi. Backup belum diuji terhadap server MySQL dan belum dilakukan restore drill. |
 | A-06 — Arsip tema | **Batasan dan staging diterapkan.** Upload tetap dibatasi 50 MB; ZIP dibatasi hingga 1.000 entri, 10 MB per entri, 100 MB total hasil ekstraksi, dan 1 MB untuk manifest. Nama/path/duplikasi entry diverifikasi, aset diekstrak ke staging dan tema lama dipindahkan hanya setelah paket tervalidasi. Tes feature mencakup penggantian paket dan ZIP dengan entry terkompresi yang melampaui batas. |
-| A-07 — CI dan setup | **Disiapkan, belum dijalankan di GitHub.** `.github/workflows/quality.yml` berisi validasi Composer, migrasi MySQL ephemeral, audit dependensi PHP/npm, suite tes, dan build. Script Composer `setup` tidak lagi menjalankan migrasi paksa. Workflow belum dibuktikan pada runner GitHub; migrasi yang diuji di workflow adalah migrasi untuk MySQL CI, bukan tenant lokal. |
+| A-07 — CI dan setup | **Diterapkan dan terverifikasi di GitHub Actions.** `.github/workflows/quality.yml` berhasil menjalankan validasi Composer, migrasi MySQL ephemeral, audit dependensi PHP/npm, build frontend, dan suite tes pada [run 3](https://github.com/nextsid-development/NextSID/actions/runs/46655923525). Dua run awal mengungkap dependensi test yang hilang (`APP_KEY` dan Vite manifest); keduanya diperbaiki sebelum run sukses. Script Composer `setup` tidak lagi menjalankan migrasi paksa. Tes CI mayoritas menggunakan SQLite; migrasi MySQL yang diuji hanya menyentuh database ephemeral CI, bukan tenant lokal. |
 | A-08 — Backup/restore dan privasi | **Parsial.** `SECURITY.md` ditambahkan dan README menautkannya. Audit log terpadu, kebijakan retensi, enkripsi backup, serta restore drill tetap belum tersedia. |
 
 Pemeriksaan setelah tindak lanjut:
@@ -235,6 +235,6 @@ Pemeriksaan setelah tindak lanjut:
 - `vendor/bin/pint --test` untuk seluruh berkas PHP yang diubah: **lulus**.
 - `composer validate --no-check-publish`: **lulus**.
 - `php -l app/Http/Controllers/Admin/VillageDatabaseController.php`: **lulus**.
-- Validasi sintaks YAML belum dijalankan karena parser YAML tidak tersedia pada lingkungan lokal; workflow belum dijalankan oleh GitHub Actions.
+- GitHub Actions pada commit `5334631`: **seluruh job lulus**, termasuk validasi YAML oleh GitHub, Composer, migrasi MySQL ephemeral, audit dependensi PHP/npm, build frontend, dan suite tes.
 
-Status di atas tidak menyatakan NextSID stabil atau siap produksi. Restore backup, validasi CI pada GitHub, kompatibilitas hosting, pengujian tenant yang lebih luas, audit log, dan laporan ZIP adversarial tambahan tetap menjadi pekerjaan terbuka.
+Status di atas tidak menyatakan NextSID stabil atau siap produksi. Restore backup, kompatibilitas hosting, pengujian tenant yang lebih luas, audit log, dan laporan ZIP adversarial tambahan tetap menjadi pekerjaan terbuka.
